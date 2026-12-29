@@ -6,7 +6,7 @@ import (
 )
 
 // version of the dashboard. The workflow "Create Release" sets it.
-const version = "0.1.0"
+const version = "0.0.1-alpha.1"
 
 // versions of the two programs that run side by side.
 type versions struct {
