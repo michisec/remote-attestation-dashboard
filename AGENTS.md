@@ -14,15 +14,16 @@ See [docs/development.md](docs/development.md). Where new code belongs:
 | Changed | Run |
 |---|---|
 | Web UI | `cd web && npm ci && npm run build`. There are no UI tests, so look at it in a browser. |
-| Go | `gofmt -l *.go && go vet . && go test .` |
+| Go | `gofmt -l . && go vet ./... && go test ./...` |
 
-- There is no CI. Nobody else notices a broken test.
+- GitHub Actions runs the same checks and golangci-lint for every pull request and every push to `main`. It also builds and starts both images.
 - Say which tests did not run.
 
 ## Rules
 
 - **Fail closed.** Anything unknown, missing or broken must never be shown as trusted.
 - The dashboard stores neither the admin token nor API keys. The verifier decides on every change.
+- **Version:** never change the number in `version.go` by hand, the workflow "Create Release" does it.
 - **Secrets:** never commit `verifier.env`.
 
 ## Style

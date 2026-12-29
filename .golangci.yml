@@ -1,0 +1,21 @@
+version: "2"
+linters:
+  settings:
+    errcheck:
+      # Nothing useful can be done when these fail.
+      exclude-functions:
+        - (*encoding/json.Encoder).Encode
+    staticcheck:
+      checks: ["all", "-ST1000", "-ST1003", "-ST1005", "-ST1016", "-ST1020", "-ST1021", "-ST1022", "-QF1001"]
+  exclusions:
+    presets: [std-error-handling]
+    rules:
+      - path: _test\.go
+        linters: [errcheck]
+      # Without a version from the verifier the dashboard uses 0.0.0.
+      - path: ^server\.go$
+        linters: [errcheck]
+        source: json\.Unmarshal\(answer\["version"\]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
