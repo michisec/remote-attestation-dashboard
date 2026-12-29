@@ -17,7 +17,7 @@ RUN npm ci --no-audit --no-fund
 COPY web ./
 RUN npm run build
 
-FROM --platform=$BUILDPLATFORM golang:1.27.5-alpine AS go
+FROM --platform=$BUILDPLATFORM golang:1.27.5-alpine@sha256:8a75a689dd0c842764e6df05ff6d8a06fd2c2824f3668352f747bef28e6b39fa AS go
 WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
@@ -45,7 +45,7 @@ HEALTHCHECK --interval=60s --timeout=5s CMD ["/dashboard", "healthcheck"]
 ENTRYPOINT ["/dashboard"]
 
 # Home Assistant app: both programs and a shell to start them. No packages to download.
-FROM alpine:3.23 AS app
+FROM alpine:3.23@sha256:469c9ea410b9215eaee7976ba6c0639039b444be8e5d638f7abbada189971eb2 AS app
 ARG BUILD_ARCH BUILD_VERSION
 LABEL io.hass.type="app" io.hass.arch="${BUILD_ARCH}" io.hass.version="${BUILD_VERSION}"
 RUN adduser -D -H -u 65532 att
