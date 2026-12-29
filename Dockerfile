@@ -45,7 +45,7 @@ HEALTHCHECK --interval=60s --timeout=5s CMD ["/dashboard", "healthcheck"]
 ENTRYPOINT ["/dashboard"]
 
 # Home Assistant app: both programs and a shell to start them. No packages to download.
-FROM alpine:3.23@sha256:469c9ea410b9215eaee7976ba6c0639039b444be8e5d638f7abbada189971eb2 AS app
+FROM alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e AS app
 ARG BUILD_ARCH BUILD_VERSION
 LABEL io.hass.type="app" io.hass.arch="${BUILD_ARCH}" io.hass.version="${BUILD_VERSION}"
 RUN adduser -D -H -u 65532 att
