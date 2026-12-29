@@ -1,0 +1,56 @@
+@import 'tailwindcss';
+
+/* Light is the default, .dark switches. The colour names apply to both. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  color-scheme: light;
+  --bg: #f7f7f8; --panel: #ffffff; --raised: #f1f2f4; --line: #e4e5e9;
+  --ink: #17191e; --muted: #626773; --accent: #c2550a; --accent-ink: #ffffff;
+  --ok: #0a7d0a; --warn: #8a5a00; --bad: #c22f2f; --off: #6b707b;
+  --ok-fill: #0ca30c; --warn-fill: #fab219; --bad-fill: #d03b3b; --off-fill: #9ca0a9;
+}
+.dark {
+  color-scheme: dark;
+  --bg: #14161a; --panel: #1a1d22; --raised: #23272e; --line: #2c3038;
+  --ink: #eceef2; --muted: #9aa0ab; --accent: #f68330; --accent-ink: #1a1105;
+  --ok: #3ccb4a; --warn: #fab219; --bad: #f26b6b; --off: #9aa0ab;
+  --off-fill: #5b606b;
+}
+
+@theme inline {
+  --color-bg: var(--bg); --color-panel: var(--panel); --color-raised: var(--raised); --color-line: var(--line);
+  --color-ink: var(--ink); --color-muted: var(--muted); --color-accent: var(--accent); --color-accent-ink: var(--accent-ink);
+  --color-ok: var(--ok); --color-warn: var(--warn); --color-bad: var(--bad); --color-off: var(--off);
+  --color-ok-fill: var(--ok-fill); --color-warn-fill: var(--warn-fill); --color-bad-fill: var(--bad-fill); --color-off-fill: var(--off-fill);
+}
+
+@layer base {
+  body { @apply bg-bg text-ink font-sans text-sm antialiased; }
+  button, [type='file'] { cursor: pointer; }
+  button:disabled { cursor: default; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+}
+
+@utility btn {
+  @apply inline-flex h-10 items-center justify-center gap-2 rounded-lg px-4 font-medium whitespace-nowrap transition disabled:opacity-50;
+}
+
+@layer components {
+  .btn-primary { @apply btn bg-accent text-accent-ink hover:brightness-110 disabled:hover:brightness-100; }
+  .btn-secondary { @apply btn border border-line bg-panel hover:bg-raised; }
+  .icon-btn { @apply inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-raised hover:text-ink; }
+  .input { @apply h-10 w-full rounded-lg border border-line bg-bg px-3 placeholder:text-muted/70 focus:border-accent focus:outline-none disabled:opacity-60; }
+  .card { @apply rounded-xl border border-line bg-panel; }
+}
+
+/* The dialogs are real <dialog> elements: the browser brings focus handling and Escape. */
+dialog { margin: auto; color: var(--ink); }
+dialog::backdrop { background: rgb(8 9 12 / 0.55); backdrop-filter: blur(2px); }
+dialog.drawer { margin: 0 0 0 auto; height: 100dvh; max-height: 100dvh; }
+dialog[open] { animation: appear 0.18s ease-out; }
+dialog.drawer[open] { animation-name: slide; }
+@keyframes appear { from { opacity: 0; transform: translateY(8px); } }
+@keyframes slide { from { transform: translateX(2rem); opacity: 0; } }
+html:has(dialog[open]) { overflow: hidden; }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }

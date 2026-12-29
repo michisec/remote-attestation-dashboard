@@ -1,0 +1,24 @@
+# Create the admin token once first:
+#   echo "ATT_ADMIN_TOKEN=$(openssl rand -hex 24)" > verifier.env
+# Then: docker compose up -d --build
+services:
+  verifier:
+    build: https://github.com/michisec/remote-attestation-verifier.git#v0.0.1-alpha.1 # same version as in go.mod
+    image: att-verifier
+    env_file: verifier.env
+    volumes: [att-data:/data]
+    ports: ["8080:8080"] # for Home Assistant and attctl
+    restart: unless-stopped
+
+  dashboard:
+    build: .
+    image: att-dashboard
+    environment:
+      DASH_VERIFIER: http://verifier:8080
+    ports: ["8081:8081"]
+    read_only: true
+    restart: unless-stopped
+    depends_on: [verifier]
+
+volumes:
+  att-data:

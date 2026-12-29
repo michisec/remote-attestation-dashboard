@@ -1,0 +1,19 @@
+{
+  "name": "attestation-dashboard",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "4.3.5",
+    "tailwindcss": "4.3.5",
+    "typescript": "5.9.3",
+    "vite": "8.4.2"
+  },
+  "dependencies": {
+    "lucide-preact": "1.96.0",
+    "preact": "11.3.0"
+  }
+}

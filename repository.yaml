@@ -1,0 +1,3 @@
+# Lets Home Assistant add this repository as an app store. The app is in this folder, see config.yaml.
+name: ESPHome Remote Attestation
+url: https://github.com/michisec/remote-attestation-dashboard
