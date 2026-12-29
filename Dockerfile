@@ -10,7 +10,7 @@ ARG APP=${BUILD_ARCH:+app}
 ARG LAST=${APP:-dashboard}
 
 # The web UI is the same for every platform.
-FROM --platform=$BUILDPLATFORM node:22-alpine AS web
+FROM --platform=$BUILDPLATFORM node:22.24.0-alpine@sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400 AS web
 WORKDIR /web
 COPY web/package.json web/package-lock.json ./
 RUN npm ci --no-audit --no-fund
