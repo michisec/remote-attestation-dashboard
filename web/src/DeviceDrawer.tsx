@@ -2,11 +2,9 @@ import { Package, Trash2 } from 'lucide-preact';
 import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import { type Device, type Firmware, type Reason, api, token } from './api';
-import { RESULT, type Run, type State, ago, clock, hint, latest, runs, stateOf } from './model';
-import { Row, Section } from './Row';
+import { MEANING, RESULT, type Run, type State, ago, clock, hint, latest, runs, stateOf } from './model';
+import { List, Row, Section } from './Row';
 import { Badge, ICON, Modal, TEXT } from './ui';
-
-const NOT_COUNTED = 'A rejected response does not count, because anyone on the network can send one.';
 
 const Hash = ({ value }: { value: string }) => <code class="font-mono text-xs" title={value}>{value.slice(0, 12)}</code>;
 
@@ -15,8 +13,6 @@ const Facts = ({ facts }: { facts: [string, ComponentChildren][] }) => (
     {facts.map(([name, value]) => <><dt>{name}</dt><dd class="text-ink">{value}</dd></>)}
   </dl>
 );
-
-const List = ({ children }: { children: ComponentChildren }) => <ul class="divide-y divide-line">{children}</ul>;
 
 function StateIcon({ state }: { state: State }) {
   const Icon = ICON[state];
@@ -33,7 +29,7 @@ const LevelIcon = ({ level }: { level: Reason['level'] }) =>
   level === 'note' ? <i class="size-2 rounded-full bg-off-fill" /> : <StateIcon state={level} />;
 
 const Legend = () => (
-  <ul class="space-y-1">
+  <ul class="space-y-1 pb-1">
     {(Object.keys(LEVELS) as Reason['level'][]).map((level) => (
       <li key={level} class="flex gap-2.5">
         <span class="flex h-5 w-4 shrink-0 items-center justify-center" aria-hidden="true"><LevelIcon level={level} /></span>
@@ -43,30 +39,33 @@ const Legend = () => (
   </ul>
 );
 
-function Findings({ reasons }: { reasons: Reason[] }) {
+function Findings({ reasons: unsorted }: { reasons: Reason[] }) {
+  const important = unsorted.filter((r) => r.level !== 'note');
+  const reasons = [...important, ...unsorted.filter((r) => r.level === 'note')];
   const hints = reasons.map((r) => hint(r.code));
   return (
-    <List>
-      {reasons.map((r, i) => (
+    <List visible={important.length} more={(n) => (n === 1 ? 'Show 1 note' : `Show ${n} notes`)}
+      rows={reasons.map((r, i) => (
         <Row key={r.text} title={r.text} info={hints[i]}
           icon={<LevelIcon level={r.level} />} iconText={LEVELS[r.level][0]}
           // What to do about a device that is not trusted must not wait for a click. Once is enough.
           startOpen={r.level === 'untrusted' && hints.indexOf(hints[i]) === i} />
-      ))}
-    </List>
+      ))} />
   );
 }
 
 function HistoryRow({ run: { first, last, count } }: { run: Run }) {
   const rejected = last.result === 'rejected';
+  const [cause, ...others] = last.reasons.filter((r) => r.level === 'untrusted');
   const info = (count > 1 || last.reasons.length > 0) && (
     <>
       {count > 1 && <p>{count} equal results from {clock(first.at)} to {clock(last.at)}.</p>}
       {last.reasons.map((r) => <p key={r.text}>{r.text}.{rejected && hint(r.code) && ` ${hint(r.code)}`}</p>)}
-      {rejected && <p>{NOT_COUNTED}</p>}
+      {rejected && <p>{MEANING.rejected}</p>}
     </>
   );
-  return <Row icon={<StateIcon state={last.result} />} title={RESULT[last.result]} meta={`${count > 1 ? `${count} × · ` : ''}${clock(last.at)}`} info={info} />;
+  return <Row icon={<StateIcon state={last.result} />} title={RESULT[last.result]} detail={cause && cause.text + (others.length ? ` and ${others.length} more` : '')}
+    meta={`${count > 1 ? `${count} × · ` : ''}${clock(last.at)}`} info={info} />;
 }
 
 /** One allowed version. Removing it takes a second click. */
@@ -126,11 +125,9 @@ export function DeviceDrawer({ device, now, onClose, onLogin, onChanged }: {
     <Modal drawer title={device.device_id} onClose={onClose}>
       <p class="flex flex-wrap items-center gap-x-3 gap-y-1">
         <Badge state={stateOf(device)} />
-        <span class="text-muted">{last ? `checked ${ago(last.at, now)}` : 'The first check is still pending.'}</span>
+        <span class="text-muted">{last && `checked ${ago(last.at, now)}`}</span>
       </p>
-      {device.results[0]?.result === 'rejected' && (
-        <ul class="mt-2"><Row icon={<StateIcon state="rejected" />} title="A later response was rejected" info={NOT_COUNTED} /></ul>
-      )}
+      <p class="mt-1">{MEANING[stateOf(device)]}</p>
 
       {last && (
         <Section title="Findings" info={last.reasons.length > 0 && <Legend />}>
@@ -141,16 +138,14 @@ export function DeviceDrawer({ device, now, onClose, onLogin, onChanged }: {
       <Section title="History">
         {device.results.length === 0 && <p class="text-muted">No checks yet.</p>}
         {/* The start of a run stays the same when the next equal result arrives, so an open row stays open. */}
-        <List>{runs(device.results).slice(0, 8).map((run) => <HistoryRow key={run.first.at} run={run} />)}</List>
+        <List visible={3} more={(n) => `Show ${n} older`} rows={runs(device.results).slice(0, 8).map((run) => <HistoryRow key={run.first.at} run={run} />)} />
       </Section>
 
       <Section title="Allowed firmware" info="Only these versions are trusted. Add the new version before an update and remove the old one afterwards.">
         {device.firmware.length === 0 && <p class="text-muted">None. Use “Add firmware”.</p>}
-        <List>
-          {device.firmware.map((f) => (
-            <Version key={f.app_hash + f.tee_hash} device={device} firmware={f} onLogin={onLogin} onRemoved={onChanged} />
-          ))}
-        </List>
+        <List rows={device.firmware.map((f) => (
+          <Version key={f.app_hash + f.tee_hash} device={device} firmware={f} onLogin={onLogin} onRemoved={onChanged} />
+        ))} />
       </Section>
 
       <Section title="Technical details" info={<Facts facts={[
