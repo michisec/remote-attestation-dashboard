@@ -53,6 +53,7 @@ const HINTS: Record<string, string> = {
   violation: 'The software was modified while running. Disconnect the device and flash it again.',
   secure_boot_off: 'Secure Boot can only be enabled when the device is first set up.',
   key_storage: 'Fine for test devices. For permanent use, build the firmware in release mode.',
+  reference_from_device: 'Only changes after that are noticed.',
 };
 export const hint = (code: string) => HINTS[code];
 
