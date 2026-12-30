@@ -62,7 +62,7 @@ export function App() {
         <div class="mx-auto flex h-14 max-w-5xl items-center gap-1 px-4 md:px-8">
           <div class="mr-auto flex items-center gap-2.5 font-semibold">
             <img src="/icon.svg" alt="" class="size-7" />
-            Attestation
+            Remote Attestation for ESPHome
           </div>
           <ThemeButton />
           {loggedIn && (
