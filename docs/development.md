@@ -11,7 +11,7 @@ Pinned: Go 1.27.5, Node 22.
 | `web` | web UI (Preact, Tailwind) |
 | `config.yaml`, `app.sh`, `DOCS.md`, `repository.yaml` | Home Assistant app with the verifier and the dashboard in one container |
 
-The packages `client`, `device` and `esphome` come from the [verifier](https://github.com/michisec/remote-attestation-verifier). `go.mod` decides on its version, also for the Home Assistant app. Keep the version in `compose.yaml` the same.
+The packages `client`, `device` and `esphome` come from the [verifier](https://github.com/michisec/remote-attestation-verifier). `go.mod` decides on its version, also for the Home Assistant app. `compose.yaml` uses the latest stable release of the verifier instead, so raise the version in `go.mod` before a release.
 
 To use a local copy of the verifier while developing, clone it next to this repository and create a workspace in the folder above. It is not part of any repository:
 

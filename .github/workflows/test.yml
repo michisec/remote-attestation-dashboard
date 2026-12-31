@@ -43,14 +43,6 @@ jobs:
       - name: Test
         run: go test ./... -race -cover
 
-      - name: Check that compose.yaml uses the verifier from go.mod
-        run: |
-          version="$(go list -m -f '{{.Version}}' github.com/michisec/remote-attestation-verifier)"
-          if ! grep -qF "remote-attestation-verifier.git#$version " compose.yaml; then
-            echo "::error::Set the version of the verifier in compose.yaml to $version."
-            exit 1
-          fi
-
   web:
     name: Build the web UI
     runs-on: ubuntu-latest
