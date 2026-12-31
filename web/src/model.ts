@@ -14,6 +14,15 @@ export const RESULT: Record<State, string> = {
   none: 'Never checked',
 };
 
+/** What the result means for the user, in one sentence. */
+export const MEANING: Record<State, string> = {
+  trusted: 'Runs exactly the software you allowed.',
+  warning: 'Genuine, but not fully secured.',
+  untrusted: 'Do not rely on this device until the findings are resolved.',
+  rejected: 'A rejected response does not count, because anyone on the network can send one.',
+  none: 'The first check is still pending.',
+};
+
 const ORDER: State[] = ['untrusted', 'none', 'warning', 'trusted'];
 export const stateOf = (d: Device): State => latest(d)?.result ?? 'none';
 export const byUrgency = (a: Device, b: Device) =>
@@ -53,6 +62,7 @@ const HINTS: Record<string, string> = {
   violation: 'The software was modified while running. Disconnect the device and flash it again.',
   secure_boot_off: 'Secure Boot can only be enabled when the device is first set up.',
   key_storage: 'Fine for test devices. For permanent use, build the firmware in release mode.',
+  reference_from_device: 'Only changes after that are noticed.',
 };
 export const hint = (code: string) => HINTS[code];
 

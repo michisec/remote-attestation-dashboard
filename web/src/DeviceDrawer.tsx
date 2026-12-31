@@ -1,20 +1,72 @@
-import { Lightbulb, Trash2 } from 'lucide-preact';
+import { Package, Trash2 } from 'lucide-preact';
 import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import { type Device, type Firmware, type Reason, api, token } from './api';
-import { ago, clock, hint, latest, runs, stateOf } from './model';
-import { Badge, Modal } from './ui';
+import { MEANING, RESULT, type Run, type State, ago, clock, hint, latest, runs, stateOf } from './model';
+import { List, Row, Section } from './Row';
+import { Badge, ICON, Modal, TEXT } from './ui';
 
 const Hash = ({ value }: { value: string }) => <code class="font-mono text-xs" title={value}>{value.slice(0, 12)}</code>;
 
-const Section = ({ title, children }: { title: string; children: ComponentChildren }) => (
-  <section class="mt-6">
-    <h3 class="mb-2 text-xs font-semibold tracking-wide text-muted uppercase">{title}</h3>
-    {children}
-  </section>
+const Facts = ({ facts }: { facts: [string, ComponentChildren][] }) => (
+  <dl class="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1">
+    {facts.map(([name, value]) => <><dt>{name}</dt><dd class="text-ink">{value}</dd></>)}
+  </dl>
 );
 
-const DOT: Record<Reason['level'], string> = { untrusted: 'bg-bad-fill', warning: 'bg-warn-fill', note: 'bg-off-fill' };
+function StateIcon({ state }: { state: State }) {
+  const Icon = ICON[state];
+  return <Icon size={16} class={TEXT[state]} />;
+}
+
+const LEVELS: Record<Reason['level'], [name: string, effect: string]> = {
+  untrusted: ['Serious', 'The device is not trusted.'],
+  warning: ['Warning', 'The result is “Limited” at best.'],
+  note: ['Note', 'Does not change the result.'],
+};
+
+const LevelIcon = ({ level }: { level: Reason['level'] }) =>
+  level === 'note' ? <i class="size-2 rounded-full bg-off-fill" /> : <StateIcon state={level} />;
+
+const Legend = () => (
+  <ul class="space-y-1 pb-1">
+    {(Object.keys(LEVELS) as Reason['level'][]).map((level) => (
+      <li key={level} class="flex gap-2.5">
+        <span class="flex h-5 w-4 shrink-0 items-center justify-center" aria-hidden="true"><LevelIcon level={level} /></span>
+        <span><span class="text-ink">{LEVELS[level][0]}:</span> {LEVELS[level][1]}</span>
+      </li>
+    ))}
+  </ul>
+);
+
+function Findings({ reasons: unsorted }: { reasons: Reason[] }) {
+  const important = unsorted.filter((r) => r.level !== 'note');
+  const reasons = [...important, ...unsorted.filter((r) => r.level === 'note')];
+  const hints = reasons.map((r) => hint(r.code));
+  return (
+    <List visible={important.length} more={(n) => (n === 1 ? 'Show 1 note' : `Show ${n} notes`)}
+      rows={reasons.map((r, i) => (
+        <Row key={r.text} title={r.text} info={hints[i]}
+          icon={<LevelIcon level={r.level} />} iconText={LEVELS[r.level][0]}
+          // What to do about a device that is not trusted must not wait for a click. Once is enough.
+          startOpen={r.level === 'untrusted' && hints.indexOf(hints[i]) === i} />
+      ))} />
+  );
+}
+
+function HistoryRow({ run: { first, last, count } }: { run: Run }) {
+  const rejected = last.result === 'rejected';
+  const [cause, ...others] = last.reasons.filter((r) => r.level === 'untrusted');
+  const info = (count > 1 || last.reasons.length > 0) && (
+    <>
+      {count > 1 && <p>{count} equal results from {clock(first.at)} to {clock(last.at)}.</p>}
+      {last.reasons.map((r) => <p key={r.text}>{r.text}.{rejected && hint(r.code) && ` ${hint(r.code)}`}</p>)}
+      {rejected && <p>{MEANING.rejected}</p>}
+    </>
+  );
+  return <Row icon={<StateIcon state={last.result} />} title={RESULT[last.result]} detail={cause && cause.text + (others.length ? ` and ${others.length} more` : '')}
+    meta={`${count > 1 ? `${count} × · ` : ''}${clock(last.at)}`} info={info} />;
+}
 
 /** One allowed version. Removing it takes a second click. */
 function Version({ device, firmware: f, onLogin, onRemoved }: { device: Device; firmware: Firmware; onLogin: () => void; onRemoved: () => void }) {
@@ -36,20 +88,19 @@ function Version({ device, firmware: f, onLogin, onRemoved }: { device: Device; 
     }
   };
   return (
-    <li class="rounded-lg border border-line p-3">
-      <div class="flex items-center gap-3">
-        <p class="mr-auto font-medium">ESPHome {f.version}</p>
-        {running && <span class="text-xs text-accent">running now</span>}
-        {!asking && (
-          <button type="button" class="icon-btn -my-2 -mr-2" title="Remove this version" aria-label={`Remove ESPHome ${f.version}, app ${f.app_hash.slice(0, 12)}`}
-            onClick={() => setAsking(true)}><Trash2 size={16} /></button>
-        )}
-      </div>
-      <p class="mt-1 text-muted">App <Hash value={f.app_hash} /> · TEE <Hash value={f.tee_hash} /></p>
-      <p class="text-xs text-muted">Checks: {f.required_checks.join(', ') || 'app and TEE only'}</p>
-      {f.source === 'device' && <p class="text-xs text-muted">Taken from the device, not from a build file.</p>}
+    <Row icon={<Package size={16} class="text-muted" />} title={`ESPHome ${f.version}`} meta={running ? 'running now' : undefined}
+      action={!asking && (
+        <button type="button" class="icon-btn" title="Remove this version" aria-label={`Remove ESPHome ${f.version}, app ${f.app_hash.slice(0, 12)}`}
+          onClick={() => setAsking(true)}><Trash2 size={16} /></button>
+      )}
+      info={<Facts facts={[
+        ['App', <Hash value={f.app_hash} />],
+        ['TEE', <Hash value={f.tee_hash} />],
+        ['Checks', f.required_checks.join(', ') || 'app and TEE only'],
+        ['Source', f.source === 'device' ? 'taken from the device' : 'build file'],
+      ]} />}>
       {asking && (
-        <div class="mt-3 border-t border-line pt-3">
+        <div class="pt-1 pb-3">
           <p>
             {running ? 'The device is running this version. It will be “Not trusted” at its next check.'
               : device.firmware.length === 1 ? 'This is the only allowed version. Without it the device cannot be trusted.'
@@ -62,7 +113,7 @@ function Version({ device, firmware: f, onLogin, onRemoved }: { device: Device; 
           </div>
         </div>
       )}
-    </li>
+    </Row>
   );
 }
 
@@ -70,68 +121,38 @@ export function DeviceDrawer({ device, now, onClose, onLogin, onChanged }: {
   device: Device; now: number; onClose: () => void; onLogin: () => void; onChanged: () => void;
 }) {
   const last = latest(device);
-  const hints = [...new Set(last?.reasons.map((r) => hint(r.code)).filter(Boolean))];
   return (
     <Modal drawer title={device.device_id} onClose={onClose}>
       <p class="flex flex-wrap items-center gap-x-3 gap-y-1">
         <Badge state={stateOf(device)} />
-        <span class="text-muted">{last ? `checked ${ago(last.at, now)}` : 'The first check is still pending.'}</span>
+        <span class="text-muted">{last && `checked ${ago(last.at, now)}`}</span>
       </p>
-      {device.results[0]?.result === 'rejected' && (
-        <p class="mt-3 rounded-lg bg-raised p-3 text-muted">An invalid response arrived afterwards. It does not count, because anyone on the network can send one.</p>
-      )}
+      <p class="mt-1">{MEANING[stateOf(device)]}</p>
 
       {last && (
-        <Section title="Findings">
-          {last.reasons.length === 0 && <p>Nothing to report.</p>}
-          <ul class="space-y-2">
-            {last.reasons.map((r) => (
-              <li key={r.text} class="flex gap-2.5"><i class={`mt-1.5 size-2 shrink-0 rounded-full ${DOT[r.level]}`} />{r.text}</li>
-            ))}
-          </ul>
-          {hints.map((h) => (
-            <p key={h} class="mt-3 flex gap-2.5 rounded-lg bg-raised p-3"><Lightbulb size={16} class="mt-0.5 shrink-0 text-accent" aria-hidden="true" />{h}</p>
-          ))}
+        <Section title="Findings" info={last.reasons.length > 0 && <Legend />}>
+          {last.reasons.length === 0 ? <p class="text-muted">Nothing to report.</p> : <Findings reasons={last.reasons} />}
         </Section>
       )}
 
       <Section title="History">
         {device.results.length === 0 && <p class="text-muted">No checks yet.</p>}
-        <ol class="divide-y divide-line">
-          {runs(device.results).slice(0, 8).map((run) => (
-            <li key={run.last.at} class="py-2">
-              <div class="flex flex-wrap items-center justify-between gap-x-3">
-                <Badge state={run.last.result} />
-                <span class="text-xs text-muted">{run.count > 1 ? `${run.count} ×, ${clock(run.first.at)} to ${clock(run.last.at)}` : clock(run.last.at)}</span>
-              </div>
-              {run.last.result !== 'warning' && run.last.reasons.map((r) => <p key={r.text} class="mt-0.5 pl-5.5 text-muted">{r.text}</p>)}
-            </li>
-          ))}
-        </ol>
+        {/* The start of a run stays the same when the next equal result arrives, so an open row stays open. */}
+        <List visible={3} more={(n) => `Show ${n} older`} rows={runs(device.results).slice(0, 8).map((run) => <HistoryRow key={run.first.at} run={run} />)} />
       </Section>
 
-      <Section title="Allowed firmware">
-        {device.firmware.length === 0 && <p>None. Use “Add firmware”.</p>}
-        {device.firmware.length > 1 && (
-          <p class="mb-2 text-muted">
-            {device.firmware.length} versions are allowed at the same time. When the update is done, remove the old one.
-          </p>
-        )}
-        <ul class="space-y-2">
-          {device.firmware.map((f) => (
-            <Version key={f.app_hash + f.tee_hash} device={device} firmware={f} onLogin={onLogin} onRemoved={onChanged} />
-          ))}
-        </ul>
+      <Section title="Allowed firmware" info="Only these versions are trusted. Add the new version before an update and remove the old one afterwards.">
+        {device.firmware.length === 0 && <p class="text-muted">None. Use “Add firmware”.</p>}
+        <List rows={device.firmware.map((f) => (
+          <Version key={f.app_hash + f.tee_hash} device={device} firmware={f} onLogin={onLogin} onRemoved={onChanged} />
+        ))} />
       </Section>
 
-      <details class="mt-6 text-muted">
-        <summary class="cursor-pointer font-medium">Technical details</summary>
-        <dl class="mt-2 grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1">
-          <dt>Algorithm</dt><dd class="text-ink">{device.profile.endsWith('ps256-v1') ? 'PS256 (RSA)' : 'ES256 (P-256)'}</dd>
-          <dt>Key</dt><dd class="text-ink"><Hash value={device.kid} /></dd>
-          <dt>Secure Boot</dt><dd class="text-ink">{device.secure_boot ? 'confirmed when added' : 'off'}</dd>
-        </dl>
-      </details>
+      <Section title="Technical details" info={<Facts facts={[
+        ['Algorithm', device.profile.endsWith('ps256-v1') ? 'PS256 (RSA)' : 'ES256 (P-256)'],
+        ['Key', <Hash value={device.kid} />],
+        ['Secure Boot', device.secure_boot ? 'confirmed when added' : 'off'],
+      ]} />} />
     </Modal>
   );
 }
