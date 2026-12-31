@@ -9,16 +9,12 @@
       "description": "Conventional Commits instead of the emojis from the preset",
       "matchPackageNames": ["*"],
       "commitMessagePrefix": "build(deps):"
-    }
-  ],
-  "customManagers": [
+    },
     {
-      "customType": "regex",
-      "description": "Keep the verifier in compose.yaml at the version from go.mod",
-      "managerFilePatterns": ["/^compose\\.yaml$/"],
-      "matchStrings": ["remote-attestation-verifier\\.git#(?<currentValue>v\\S+)"],
-      "depNameTemplate": "github.com/michisec/remote-attestation-verifier",
-      "datasourceTemplate": "go"
+      "description": "compose.yaml always uses the latest release, a digest would freeze it",
+      "matchManagers": ["docker-compose"],
+      "matchPackageNames": ["ghcr.io/michisec/**"],
+      "enabled": false
     }
   ],
   "vulnerabilityAlerts": {
