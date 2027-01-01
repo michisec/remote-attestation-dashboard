@@ -15,6 +15,11 @@
       "matchManagers": ["docker-compose"],
       "matchPackageNames": ["ghcr.io/michisec/**"],
       "enabled": false
+    },
+    {
+      "description": "Own package, no need to wait the 3 days from the preset",
+      "matchPackageNames": ["github.com/michisec/remote-attestation-verifier"],
+      "minimumReleaseAge": null
     }
   ],
   "vulnerabilityAlerts": {
