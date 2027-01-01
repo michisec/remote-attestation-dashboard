@@ -2,7 +2,7 @@ module github.com/michisec/remote-attestation-dashboard
 
 go 1.27.5
 
-require github.com/michisec/remote-attestation-verifier v0.0.1-alpha.1
+require github.com/michisec/remote-attestation-verifier v0.0.1-alpha.2
 
 require (
 	github.com/dustin/go-humanize v1.1.0 // indirect

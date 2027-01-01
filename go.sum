@@ -19,6 +19,8 @@ github.com/mattn/go-isatty v0.0.24 h1:tGZZoVgT/KiqK1c8ocVLeDS8BSWMRd47J3Lbz7vsRe
 github.com/mattn/go-isatty v0.0.24/go.mod h1:nMCL3Zebbrt45jsMDgnfIwz6ydEQApk5oEI3HqDio6A=
 github.com/michisec/remote-attestation-verifier v0.0.1-alpha.1 h1:SYoMqPB1lh+TGtQqEQBRvQJpbkYH1szW7rUNrzWPqVo=
 github.com/michisec/remote-attestation-verifier v0.0.1-alpha.1/go.mod h1:ll1YtQm6cgmhlhov2wXBtDNLJOCBIXMSY9gmAJRVG48=
+github.com/michisec/remote-attestation-verifier v0.0.1-alpha.2 h1:a5/67OCX2p5AQeABg0X6VxY3rZD/0zCvjDi/2PFQigE=
+github.com/michisec/remote-attestation-verifier v0.0.1-alpha.2/go.mod h1:ll1YtQm6cgmhlhov2wXBtDNLJOCBIXMSY9gmAJRVG48=
 github.com/ncruces/go-strftime v1.1.0 h1:vtPmPWMkb539RGV9WpWT9EwJGvrOCKvMNI4obWL47Hk=
 github.com/ncruces/go-strftime v1.1.0/go.mod h1:yVaq7iwCN09vHRrKBrrflXT0M9tTMG2KmZ9Fj7xeG/g=
 github.com/remyoudompheng/bigfft v0.0.0-20230129092748-24d4a6f8daec h1:W09IVJc94icq4NjY3clb7Lk8O1qJ8BdBEF8z0ibU0rE=
