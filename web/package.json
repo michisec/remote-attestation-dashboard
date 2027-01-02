@@ -13,7 +13,7 @@
     "vite": "8.4.6"
   },
   "dependencies": {
-    "lucide-preact": "1.96.0",
+    "lucide-preact": "1.97.0",
     "preact": "11.3.0"
   }
 }
